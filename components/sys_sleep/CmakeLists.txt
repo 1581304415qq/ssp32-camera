@@ -1,0 +1,10 @@
+idf_component_register(SRCS "sys_sleep.c"
+                    INCLUDE_DIRS "."
+                    PRIV_REQUIRES ulp esp_driver_gpio)
+
+
+set(ulp_app_name ulp_${COMPONENT_NAME})
+set(ulp_s_sources "ulp/wake_up.S" "ulp/pulse_cnt.S")
+set(ulp_exp_dep_srcs "sys_sleep.c")
+
+ulp_embed_binary(${ulp_app_name} "${ulp_s_sources}" "${ulp_exp_dep_srcs}")

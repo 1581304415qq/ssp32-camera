@@ -1,0 +1,10 @@
+menu "Sleep Configuration"
+
+    config ESP_WAKEUP_PIN
+        int "Wakeup Pin"
+        default 14
+        help
+            pin for the ulp to wakeup from deep sleep mode.
+
+
+endmenu
