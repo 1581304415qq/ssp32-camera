@@ -1,0 +1,5 @@
+idf_component_register(SRCS "http_server.c" "file_serving_common.c"
+                    INCLUDE_DIRS "."
+                    PRIV_REQUIRES esp_http_server multipart_parser util storage cache
+                        ota cJSON camera wifi
+                    )

@@ -15,9 +15,10 @@
 #include "esp_wifi.h"
 #include "esp_event.h"
 #include "esp_log.h"
-
 #include "lwip/err.h"
 #include "lwip/sys.h"
+
+#include "storage.h"
 
 /* The examples use WiFi configuration that you can set via project configuration menu
 
@@ -65,27 +66,47 @@ static EventGroupHandle_t s_wifi_event_group;
 #define WIFI_CONNECTED_BIT BIT0
 #define WIFI_FAIL_BIT      BIT1
 
-static const char *TAG = "wifi station";
+static const char* TAG = "WIFI Station";
 
+static char ssid[16], password[16];
 static int s_retry_num = 0;
-
+static bool isStart = false;
+bool wifi_test()
+{
+    return isStart;
+}
 
 static void event_handler(void* arg, esp_event_base_t event_base,
-                                int32_t event_id, void* event_data)
+    int32_t event_id, void* event_data)
 {
-    if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START) {
-        esp_wifi_connect();
-    } else if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_DISCONNECTED) {
-        if (s_retry_num < EXAMPLE_ESP_MAXIMUM_RETRY) {
+    if (event_base == WIFI_EVENT) {
+        switch (event_id) {
+        case WIFI_EVENT_STA_START:
             esp_wifi_connect();
-            s_retry_num++;
-            ESP_LOGI(TAG, "retry to connect to the AP");
-        } else {
-            xEventGroupSetBits(s_wifi_event_group, WIFI_FAIL_BIT);
+            break;
+        case WIFI_EVENT_STA_CONNECTED:
+            ESP_LOGI(TAG, "Connected to AP");
+            isStart = true;
+            break;
+        case WIFI_EVENT_STA_DISCONNECTED:
+            ESP_LOGI(TAG, "Disconnected from AP");
+            if (s_retry_num < EXAMPLE_ESP_MAXIMUM_RETRY) {
+                esp_wifi_connect();
+                s_retry_num++;
+                ESP_LOGI(TAG, "retry to connect to the AP");
+            }
+            else {
+                isStart = false;
+                xEventGroupSetBits(s_wifi_event_group, WIFI_FAIL_BIT);
+            }
+            ESP_LOGI(TAG, "connect to the AP fail");
+            break;
+        default:
+            break;
         }
-        ESP_LOGI(TAG,"connect to the AP fail");
-    } else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
-        ip_event_got_ip_t* event = (ip_event_got_ip_t*) event_data;
+    }
+    else if (event_base == IP_EVENT && event_id == IP_EVENT_STA_GOT_IP) {
+        ip_event_got_ip_t* event = (ip_event_got_ip_t*)event_data;
         ESP_LOGI(TAG, "got ip:" IPSTR, IP2STR(&event->ip_info.ip));
         s_retry_num = 0;
         xEventGroupSetBits(s_wifi_event_group, WIFI_CONNECTED_BIT);
@@ -107,20 +128,79 @@ void wifi_init_sta(void)
     esp_event_handler_instance_t instance_any_id;
     esp_event_handler_instance_t instance_got_ip;
     ESP_ERROR_CHECK(esp_event_handler_instance_register(WIFI_EVENT,
-                                                        ESP_EVENT_ANY_ID,
-                                                        &event_handler,
-                                                        NULL,
-                                                        &instance_any_id));
+        ESP_EVENT_ANY_ID,
+        &event_handler,
+        NULL,
+        &instance_any_id));
     ESP_ERROR_CHECK(esp_event_handler_instance_register(IP_EVENT,
-                                                        IP_EVENT_STA_GOT_IP,
-                                                        &event_handler,
-                                                        NULL,
-                                                        &instance_got_ip));
+        IP_EVENT_STA_GOT_IP,
+        &event_handler,
+        NULL,
+        &instance_got_ip));
+
+    // wifi_set_ssid_password(EXAMPLE_ESP_WIFI_SSID, EXAMPLE_ESP_WIFI_PASS);
+    // wifi_config_t wifi_config = {
+    //     .sta = {
+    //         .ssid = ssid,
+    //         .password = password,
+    //         /* Authmode threshold resets to WPA2 as default if password matches WPA2 standards (password len => 8).
+    //          * If you want to connect the device to deprecated WEP/WPA networks, Please set the threshold value
+    //          * to WIFI_AUTH_WEP/WIFI_AUTH_WPA_PSK and set the password with length and format matching to
+    //          * WIFI_AUTH_WEP/WIFI_AUTH_WPA_PSK standards.
+    //          */
+    //         .threshold.authmode = ESP_WIFI_SCAN_AUTH_MODE_THRESHOLD,
+    //         .sae_pwe_h2e = ESP_WIFI_SAE_MODE,
+    //         .sae_h2e_identifier = EXAMPLE_H2E_IDENTIFIER,
+    //     },
+    // };
+    // ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+    // ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
+    // ESP_ERROR_CHECK(esp_wifi_start());
+
+    // ESP_LOGI(TAG, "wifi_init_sta finished.");
+
+    // /* Waiting until either the connection is established (WIFI_CONNECTED_BIT) or connection failed for the maximum
+    //  * number of re-tries (WIFI_FAIL_BIT). The bits are set by event_handler() (see above) */
+    // EventBits_t bits = xEventGroupWaitBits(s_wifi_event_group,
+    //     WIFI_CONNECTED_BIT | WIFI_FAIL_BIT,
+    //     pdFALSE,
+    //     pdFALSE,
+    //     portMAX_DELAY);
+
+    // /* xEventGroupWaitBits() returns the bits before the call returned, hence we can test which event actually
+    //  * happened. */
+    // if (bits & WIFI_CONNECTED_BIT) {
+    //     ESP_LOGI(TAG, "connected to ap SSID:%s password:%s",
+    //         EXAMPLE_ESP_WIFI_SSID, EXAMPLE_ESP_WIFI_PASS);
+    // }
+    // else if (bits & WIFI_FAIL_BIT) {
+    //     ESP_LOGI(TAG, "Failed to connect to SSID:%s, password:%s",
+    //         EXAMPLE_ESP_WIFI_SSID, EXAMPLE_ESP_WIFI_PASS);
+    // }
+    // else {
+    //     ESP_LOGE(TAG, "UNEXPECTED EVENT");
+    // }
+}
+
+void wifi_deinit_sta()
+{
+    esp_wifi_deinit();
+}
+
+void wifi_start_sta()
+{
+    ESP_LOGW(TAG, "Open wifi.");
+
+    // test
+    wifi_set_ssid_password(EXAMPLE_ESP_WIFI_SSID, EXAMPLE_ESP_WIFI_PASS);
+
+
+    if (storage_read("ssid", (uint8_t*)ssid, sizeof(ssid)) != 0 ||
+        storage_read("password", (uint8_t*)password, sizeof(password)) != 0)
+        wifi_set_ssid_password(EXAMPLE_ESP_WIFI_SSID, EXAMPLE_ESP_WIFI_PASS);
 
     wifi_config_t wifi_config = {
         .sta = {
-            .ssid = EXAMPLE_ESP_WIFI_SSID,
-            .password = EXAMPLE_ESP_WIFI_PASS,
             /* Authmode threshold resets to WPA2 as default if password matches WPA2 standards (password len => 8).
              * If you want to connect the device to deprecated WEP/WPA networks, Please set the threshold value
              * to WIFI_AUTH_WEP/WIFI_AUTH_WPA_PSK and set the password with length and format matching to
@@ -131,29 +211,62 @@ void wifi_init_sta(void)
             .sae_h2e_identifier = EXAMPLE_H2E_IDENTIFIER,
         },
     };
-    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA) );
-    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config) );
-    ESP_ERROR_CHECK(esp_wifi_start() );
+    memcpy(wifi_config.sta.ssid, ssid, sizeof(ssid));
+    memcpy(wifi_config.sta.password, password, sizeof(password));
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wifi_config));
+    ESP_ERROR_CHECK(esp_wifi_start());
 
     ESP_LOGI(TAG, "wifi_init_sta finished.");
 
     /* Waiting until either the connection is established (WIFI_CONNECTED_BIT) or connection failed for the maximum
      * number of re-tries (WIFI_FAIL_BIT). The bits are set by event_handler() (see above) */
     EventBits_t bits = xEventGroupWaitBits(s_wifi_event_group,
-            WIFI_CONNECTED_BIT | WIFI_FAIL_BIT,
-            pdFALSE,
-            pdFALSE,
-            portMAX_DELAY);
+        WIFI_CONNECTED_BIT | WIFI_FAIL_BIT,
+        pdFALSE,
+        pdFALSE,
+        portMAX_DELAY);
 
     /* xEventGroupWaitBits() returns the bits before the call returned, hence we can test which event actually
      * happened. */
     if (bits & WIFI_CONNECTED_BIT) {
         ESP_LOGI(TAG, "connected to ap SSID:%s password:%s",
-                 EXAMPLE_ESP_WIFI_SSID, EXAMPLE_ESP_WIFI_PASS);
-    } else if (bits & WIFI_FAIL_BIT) {
+            EXAMPLE_ESP_WIFI_SSID, EXAMPLE_ESP_WIFI_PASS);
+    }
+    else if (bits & WIFI_FAIL_BIT) {
         ESP_LOGI(TAG, "Failed to connect to SSID:%s, password:%s",
-                 EXAMPLE_ESP_WIFI_SSID, EXAMPLE_ESP_WIFI_PASS);
-    } else {
+            EXAMPLE_ESP_WIFI_SSID, EXAMPLE_ESP_WIFI_PASS);
+    }
+    else {
         ESP_LOGE(TAG, "UNEXPECTED EVENT");
     }
+}
+
+void wifi_stop_sta()
+{
+    ESP_LOGW(TAG, "Close wifi.");
+    esp_wifi_stop();
+}
+
+void wifi_set_ssid_password(const char* _ssid, const char* _password)
+{
+    ESP_LOGI(TAG, "Set wifi ssid and password.");
+
+    if (strlen(_ssid) > 0 && strlen(_password) > 0) {
+        memcpy(ssid, _ssid, strlen(_ssid) + 1);
+        memcpy(password, _password, strlen(_password) + 1);
+
+        // save 
+        storage_write("ssid", (uint8_t*)ssid, strlen(ssid) + 1);
+        storage_write("password", (uint8_t*)password, strlen(password) + 1);
+    }
+}
+
+char* wifi_get_ssid()
+{
+    return ssid;
+}
+char* wifi_get_password()
+{
+    return password;
 }

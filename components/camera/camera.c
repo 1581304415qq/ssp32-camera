@@ -52,11 +52,15 @@
 
 #endif
 
-#define TARGET_IP  "192.168.31.220"
+#define TARGET_IP  "192.168.31.255"
 #define TARGET_PORT 9000
 
 static const char* TAG = "Camera";
-
+static bool isStart = false;
+bool camera_test()
+{
+    return isStart;
+}
 
 static camera_config_t camera_config = {
     .pin_pwdn = CAM_PIN_PWDN,
@@ -91,7 +95,7 @@ static camera_config_t camera_config = {
 };
 
 //initialize the camera
-int init_camera()
+int camera_init()
 {
     esp_err_t err = esp_camera_init(&camera_config);
     if (err != ESP_OK)
@@ -103,23 +107,28 @@ int init_camera()
     return ESP_OK;
 }
 // start udp transport camera pic
-int start_camera()
+int camera_start()
 {
-    start_udp(TARGET_IP, TARGET_PORT);
-    return 0;
+    int ret = start_udp(TARGET_IP, TARGET_PORT);
+    ESP_LOGI(TAG, "Start camera ret=%d.", ret);
+    if (ret > 0)isStart = true;
+    else isStart = false;
+    return ret;
 }
 
-int stop_camera()
+int camera_stop()
 {
+    ESP_LOGI(TAG, "Stop camera.");
     stop_udp();
+    isStart = false;
     return 0;
 }
 int set_camera_status(int state)
 {
     if (state > 0)
-        return start_camera();
+        return camera_start();
     else
-        return stop_camera();
+        return camera_stop();
 }
 
 int set_frame_camera(char* variable, int val)

@@ -1,6 +1,10 @@
 #pragma once
 
-int init_camera();
-int start_camera();
-int stop_camera();
+#include <stdbool.h>
+#include <stdint.h>
+
+bool camera_test();
+int camera_init();
+int camera_start();
+int camera_stop();
 

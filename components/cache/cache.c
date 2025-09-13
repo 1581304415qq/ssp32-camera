@@ -29,13 +29,12 @@ static esp_partition_t* partition = NULL;
 esp_partition_mmap_handle_t map_handle;
 const void* map_ptr;
 
-
 // spiffs文件系统
 static HashTable* cache;
-#define TABLE_SIZE 50
+#define TABLE_SIZE 5
 
 static esp_vfs_spiffs_conf_t conf = {
-.base_path = "/spiffs",
+.base_path = HTML_BASE_PATH,
 .partition_label = "html",
 .max_files = 10,
 .format_if_mount_failed = true
@@ -114,8 +113,11 @@ void cache_init(void)
 {
     cache = create_table(TABLE_SIZE);
 
-    TaskHandle_t xHandle;
-    xTaskCreate(cache_init_th, "cache_init_th", TASK_STACK_SIZE, NULL, 10, &xHandle);
+    if (xTaskCreate(cache_init_th, "cache_init_th", TASK_STACK_SIZE, NULL, 10, NULL) == pdPASS) {
+    }
+    else {
+        ESP_LOGE(TAG, "Cache initilize error.");
+    }
 }
 
 void cache_deinit()
@@ -125,6 +127,7 @@ void cache_deinit()
     esp_vfs_spiffs_unregister(conf.partition_label);
     ESP_LOGI(TAG, "SPIFFS unmounted");
     partition = NULL;
+    isStart = false;
 }
 
 static long getFileSize(const char* filename) {
@@ -173,6 +176,10 @@ static int32_t _readFile(const char* filename, uint32_t offset, char* str, uint3
 
 char* readFile(const char* id, uint32_t offset, uint32_t* length)
 {
+    if (!isStart) {
+        ESP_LOGE(TAG, "Cache is not initilize.");
+        return NULL;
+    }
     char* source = NULL;
     uint32_t size = get(cache, id, &source); // 读取缓存
     if (size > 0) *length = size;
@@ -192,9 +199,11 @@ char* readFile(const char* id, uint32_t offset, uint32_t* length)
 
 int writeFile(const char* filename, str_ptr_t* str)
 {
-    // 打开文件，以只读方式打开名为 "my_file.txt" 的文件
+    if (!isStart) {
+        ESP_LOGE(TAG, "Cache is not initilize.");
+        return -1;
+    }
     FILE* fp = fopen(filename, "w");
-
     // 判断文件是否打开成功
     if (fp == NULL && fseek(fp, 0, SEEK_SET) != 0) {
         printf("打开文件失败!\n");

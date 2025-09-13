@@ -4,12 +4,10 @@
 #include "esp_err.h"
 #include "nvs_flash.h"
 #include "nvs.h"
-
 #include "storage.h"
 
 
 static nvs_handle_t nvs_handle_id;
-
 
 void storage_init()
 {
@@ -33,7 +31,7 @@ void storage_init()
     }
 
     // sdcard initiliaze
-    init_storage_sd();
+    // init_storage_sd();
 
 }
 
@@ -51,8 +49,7 @@ int storage_read(const char* key, uint8_t* value, uint32_t value_length)
         if (nvs_get_i32(nvs_handle_id, key, &temp) == ESP_OK)
             memcpy(value, &temp, value_length);
         else
-        {
-        }
+            return -1;
     }
     else
     {
@@ -62,19 +59,22 @@ int storage_read(const char* key, uint8_t* value, uint32_t value_length)
         if (err == ESP_FAIL)
         {
             printf("ESP_FAIL\n");
+            return -1;
         }
         else if (err == ESP_ERR_NVS_INVALID_HANDLE)
         {
             printf("ESP_ERR_NVS_INVALID_HANDLE\n");
+            return -2;
         }
         else if (err == ESP_ERR_NVS_INVALID_LENGTH)
         {
             printf("ESP_ERR_NVS_INVALID_LENGTH\n");
+            return -3;
         }
         else if (err == ESP_ERR_NVS_NOT_FOUND)
         {
             printf("ESP_ERR_NVS_NOT_FOUND\n");
-            return 2;
+            return -4;
         }
         value[length] = 0;
         printf("storage get key=%s length=%d value=%s\n", key, length, value);

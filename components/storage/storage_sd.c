@@ -2,12 +2,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/unistd.h>
-#include <sys/stat.h>
 #include "esp_err.h"
 #include "esp_log.h"
+#include "sdmmc_cmd.h"
 #include "esp_vfs_fat.h"
 #include "driver/sdmmc_host.h"
-#include "sdmmc_cmd.h"
 
 static const char* TAG = "SD Storage";
 
@@ -24,12 +23,12 @@ void init_storage_sd()
 
 
     esp_vfs_fat_sdmmc_mount_config_t mount_config = {
-        .format_if_mount_failed = false,
+        .format_if_mount_failed = true,
         .max_files = 5,
         .allocation_unit_size = 16 * 1024
     };
     sdmmc_card_t* card;
-    esp_err_t ret = esp_vfs_fat_sdmmc_mount("/sdcard", &host, &slot_config, &mount_config, &card);
+    esp_err_t ret = esp_vfs_fat_sdmmc_mount(SD_MOUND_POINT, &host, &slot_config, &mount_config, &card);
 
     if (ret != ESP_OK) {
         if (ret == ESP_FAIL) {
@@ -42,16 +41,45 @@ void init_storage_sd()
         }
         return;
     }
+    ESP_LOGI(TAG, "Filesystem mounted");
+
+    // Card has been initialized, print its properties
+    sdmmc_card_print_info(stdout, card);
+
+    // 输出 SD 卡总容量和剩余空间
+    size_t total_bytes = card->csd.capacity * 512LL;
+    // size_t avail_bytes = total_bytes - (card->csd.capacity - card->status.free_blocks) * 512LL;
+
+    ESP_LOGI(TAG, "SD card total size: %u bytes\n", total_bytes);
+    // ESP_LOGI(TAG, "SD card available size: %d bytes\n", avail_bytes);
+
 }
 
-int save_file(char* buf, size_t len, char* file_name)
+FILE* open_file(char* file_name)
 {
-    FILE* f = fopen("/sdcard/sav.log", "w");
-    if (f == NULL) {
-        ESP_LOGE(TAG, "Failed to open file for writing");
-        return 1;
+    char file_path[80] = { 0 };
+    snprintf(file_path, sizeof(file_path), "%s/%s", SD_MOUND_POINT, file_name);
+    FILE* f = fopen(file_path, "wb");
+    if (f == NULL)ESP_LOGE(TAG, "Open %s file Fail.", file_path);
+    return f;
+}
+
+int save_file(char* buf, size_t len, FILE* file)
+{
+    // char file_path[60];
+    // snprintf(file_path, sizeof(file_path), "%s/%s", SD_MOUND_POINT, file_name);
+    // FILE* f = fopen(file_path, "wb");
+    if (file == NULL) {
+        ESP_LOGW(TAG, "Failed to writing file.");
+        return -1;
     }
-    fwrite(buf, sizeof(char), len, f);
-    fclose(f);
-    return 0;
+    return fwrite(buf, sizeof(char), len, file);
+    // fclose(f);
+    // return 0;
+}
+
+int close_file(FILE* file)
+{
+    if (file == NULL)return -1;
+    return fclose(file);
 }

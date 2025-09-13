@@ -1,154 +1,339 @@
-<html>
+<!DOCTYPE html>
+<html lang="zh-CN">
 
 <head>
-    <title>hello</title>
+    <meta charset="UTF-8">
+    <title>设备控制面板</title>
     <style>
         body {
             font-family: Arial, sans-serif;
-            background-color: #f0f0f0;
+            max-width: 400px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+
+        .switch-container,
+        .dropdown-container,
+        .wifi-setting-container {
             display: flex;
-            justify-content: center;
+            justify-content: space-between;
             align-items: center;
-            flex-direction: column;
-            height: 100vh;
-        }
-
-        input,
-        button {
-            padding: 15px 20px;
-            font-size: 18px;
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: white;
             border-radius: 8px;
-            width: 400px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
 
-        h1,
-        h2 {
-            text-align: center;
-            color: #333;
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
         }
 
-        input,
-        button {
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.slider {
+            background-color: #2196F3;
+        }
+
+        input:checked+.slider:before {
+            transform: translateX(26px);
+        }
+
+        select,
+        input[type="password"],
+        input[type="text"] {
+            width: 200px;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+
+        #applyButton {
+            width: 100%;
+            padding: 10px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        #applyButton:hover {
+            background-color: #45a049;
+        }
+
+        #applyButton:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .wifi-setting-container {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .wifi-setting-row {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        #responseMessage {
+            margin-top: 15px;
             padding: 10px;
             border-radius: 5px;
-            border: 1px solid #ccc;
+            text-align: center;
         }
 
-        button:active {
-            background-color: #ddd;
-            /* Color change when button is pressed */
+        .success {
+            background-color: #dff0d8;
+            color: #3c763d;
+            border: 1px solid #d6e9c6;
         }
 
-        #result {
-            padding: 15px 20px;
-            font-size: 18px;
-            border-radius: 8px;
-            width: 400px;
-            background-color: #fff;
-            border: 1px solid #ccc;
-            border-radius: 5px;
+        .error {
+            background-color: #f2dede;
+            color: #a94442;
+            border: 1px solid #ebccd1;
         }
     </style>
 </head>
 
 <body>
-    <h1>hello http server</h1>
-    <input type="text" id="userInput">
-    <button onclick="fetchData()">提交</button>
-    <h3 id="date">wellcome</h3>
-    <h2 id="result">wellcome</h2>
-    <div>
-        <input type="file" id="fileInput">
-        <button onclick="uploadFile()">上传</button>
-        <div id="progressBar" style="width: 0%; height: 20px; background-color: #ddd;"></div>
+    <div class="switch-container">
+        <label>蓝牙</label>
+        <label class="switch">
+            <input type="checkbox" id="bluetoothSwitch">
+            <span class="slider"></span>
+        </label>
     </div>
-    <div>
-        <input type="file" id="updateInput">
-        <button onclick="update()">更新</button>
-        <div id="progressBar" style="width: 0%; height: 20px; background-color: #ddd;"></div>
-    </div>
-</body>
-<script>
-    fetch("/key/get")
-        .then((response) => response.json())
-        .then((data) => {
-            console.log(data)
-            document.getElementById("date").textContent = data.date; // 假设data是一个包含key属性的对象
-            document.getElementById("result").textContent = data.key; // 假设data是一个包含key属性的对象
-        });
-    function fetchData() {
-        const userInput = document.getElementById("userInput").value;
-        fetch("/key/set", {
-            method: 'POST',
-            body: JSON.stringify({ key: userInput, date: 1234567890 })
-        })
-            .then((response) => response.json())
-            .then((data) => {
-                document.getElementById("date").textContent = data.date;
-                document.getElementById("result").textContent = data.key;
-            });
-    }
-    function upload(file, url) {
-        const formData = new FormData();
-        formData.append('file', file);
 
-        fetch(url, {
-            method: 'POST',
-            body: formData,
-            // headers: { 'Content-type': 'application/octet-stream' }
-        }).then(response => {
-            if (!response.ok) {
-                throw new Error('上传失败');
+    <div class="switch-container">
+        <label>WiFi</label>
+        <label class="switch">
+            <input type="checkbox" id="wifiSwitch">
+            <span class="slider"></span>
+        </label>
+    </div>
+
+    <div class="switch-container">
+        <label>摄像头</label>
+        <label class="switch">
+            <input type="checkbox" id="cameraSwitch">
+            <span class="slider"></span>
+        </label>
+    </div>
+
+    <div class="dropdown-container">
+        <label>蓝牙设备</label>
+        <select id="bluetoothSelect">
+            <option>选择蓝牙设备</option>
+            <option>无线耳机</option>
+            <option>蓝牙音箱</option>
+            <option>智能手表</option>
+        </select>
+    </div>
+
+    <div class="wifi-setting-container">
+        <div class="wifi-setting-row">
+            <label>WiFi网络</label>
+            <select id="wifiSelect">
+                <option>选择WiFi网络</option>
+                <option>办公室网络</option>
+                <option>家庭网络</option>
+                <option>公共热点</option>
+            </select>
+        </div>
+        <div class="wifi-setting-row">
+            <label>SSID</label>
+            <input type="text" id="wifiSSID" placeholder="输入或选择SSID">
+        </div>
+        <div class="wifi-setting-row">
+            <label>WiFi密码</label>
+            <input type="password" id="wifiPassword" placeholder="输入WiFi密码">
+        </div>
+    </div>
+
+    <div class="dropdown-container">
+        <label>摄像头模式</label>
+        <select id="cameraSelect">
+            <option>选择摄像头模式</option>
+            <option>标准模式</option>
+            <option>高清模式</option>
+            <option>夜间模式</option>
+        </select>
+    </div>
+
+    <button id="applyButton">应用设置</button>
+
+    <div id="responseMessage"></div>
+
+    <script>
+        let save_settings = {}
+
+        function compareJSON(json1, json2) {
+            let differences = {};
+            // 首先检查 json1 中是否有 json2 中没有的键
+            for (let key in json1) {
+                if (!(key in json2)) {
+                    differences[key] = json1[key];
+                } else if (typeof json1[key] === 'object' && typeof json2[key] === 'object') {
+                    // 如果值是对象，则递归比较
+                    let subDifferences = compareJSON(json1[key], json2[key]);
+                    if (Object.keys(subDifferences).length > 0) {
+                        differences[key] = subDifferences;
+                    }
+                } else if (json1[key] !== json2[key]) {
+                    // 如果键存在但值不同，则添加到 differences 中
+                    differences[key] = json1[key];
+                }
             }
-            return response.json();
-        }).then(data => {
-            console.log('上传成功', data);
-        }).catch(error => {
-            console.error('上传失败', error);
+            // 然后检查 json2 中是否有 json1 中没有的键
+            for (let key in json2) {
+                if (!(key in json1)) {
+                    differences[key] = json2[key];
+                }
+            }
+            return differences;
+        }
+
+        document.getElementById('wifiSelect').addEventListener('change', function () {
+            const selectedNetwork = this.value;
+            if (selectedNetwork !== '选择WiFi网络') {
+                document.getElementById('wifiSSID').value = selectedNetwork;
+            }
         });
 
-        // 添加上传进度监听
-    }
-
-    function update() {
-        const fileInput = document.getElementById('updateInput');
-        const file = fileInput.files[0];
-
-        if (!file) {
-            alert('请选择要上传的文件');
-            return;
-        }
-
-        upload(file, '/update')
-    }
-    function uploadFile() {
-        const fileInput = document.getElementById('fileInput');
-        const file = fileInput.files[0];
-
-        if (!file) {
-            alert('请选择要上传的文件');
-            return;
-        }
-
-        const formData = new FormData();
-        formData.append('file', file);
-
-        upload(file, '/upload')
-        // 添加上传进度监听
-        fileInput.addEventListener('change', (event) => {
-            const file = event.target.files[0];
-            const reader = new FileReader();
-
-            reader.onprogress = (progressEvent) => {
-                if (progressEvent.lengthComputable) {
-                    const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-                    progressBar.style.width = progress + '%';
+        document.getElementById('applyButton').addEventListener('click', function () {
+            // 获取所有设置值
+            const settings = {
+                bluetooth: {
+                    enabled: document.getElementById('bluetoothSwitch').checked,
+                    device: document.getElementById('bluetoothSelect').value
+                },
+                wifi: {
+                    enabled: document.getElementById('wifiSwitch').checked,
+                    network: document.getElementById('wifiSelect').value,
+                    ssid: document.getElementById('wifiSSID').value,
+                    password: document.getElementById('wifiPassword').value
+                },
+                camera: {
+                    enabled: document.getElementById('cameraSwitch').checked,
+                    mode: document.getElementById('cameraSelect').value
                 }
             };
 
-            reader.readAsDataURL(file);
+            // 禁用按钮并显示加载状态
+            const applyButton = document.getElementById('applyButton');
+            const responseMessage = document.getElementById('responseMessage');
+            applyButton.disabled = true;
+            applyButton.textContent = '正在提交...';
+            responseMessage.innerHTML = '';
+            responseMessage.className = '';
+
+            let diff_settings = compareJSON(settings, save_settings)
+            console.log(settings, diff_settings)
+            // 发送 POST 请求
+            fetch('api/apply-settings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(settings)
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('网络响应错误');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // 成功处理
+                    responseMessage.innerHTML = data.message || '设置成功应用';
+                    responseMessage.className = 'success';
+                    save_settings = settings
+                })
+                .catch(error => {
+                    // 错误处理
+                    responseMessage.innerHTML = `提交失败: ${error.message}`;
+                    responseMessage.className = 'error';
+                })
+                .finally(() => {
+                    // 恢复按钮状态
+                    applyButton.disabled = false;
+                    applyButton.textContent = '应用设置';
+                });
         });
-    }
-</script>
+
+        // 页面加载时获取组件状态
+        async function fetchDeviceStatus() {
+            try {
+                const response = await fetch('api/get-device-status');
+                if (!response.ok) {
+                    throw new Error('获取设备状态失败');
+                }
+                const status = await response.json();
+                save_settings = status
+
+                // 更新蓝牙状态
+                document.getElementById('bluetoothSwitch').checked = status.bluetooth.enabled;
+                document.getElementById('bluetoothSelect').value = status.bluetooth.device || '选择蓝牙设备';
+
+                // 更新WiFi状态
+                document.getElementById('wifiSwitch').checked = status.wifi.enabled;
+                document.getElementById('wifiSelect').value = status.wifi.network || '选择WiFi网络';
+                document.getElementById('wifiSSID').value = status.wifi.ssid || '';
+
+                // 更新摄像头状态
+                document.getElementById('cameraSwitch').checked = status.camera.enabled;
+                document.getElementById('cameraSelect').value = status.camera.mode || '选择摄像头模式';
+
+            } catch (error) {
+                console.error('获取设备状态出错:', error);
+                document.getElementById('responseMessage').innerHTML = `获取设备状态失败: ${error.message}`;
+                document.getElementById('responseMessage').className = 'error';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // 页面DOM加载完成后执行数据请求
+            fetchDeviceStatus();
+        });
+    </script>
+</body>
 
 </html>

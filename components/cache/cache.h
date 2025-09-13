@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include "util.h"
 
+#define HTML_BASE_PATH "/html"
+
 enum {
     CACHE_AREA_0 = 0,
     CACHE_AREA_1,

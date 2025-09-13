@@ -1,0 +1,9 @@
+menu "Http Configuration"
+
+    config ESP_ROOT_PATH
+        string "root path"
+        default "spiffs/html"
+        help
+            http server root in partition.
+
+endmenu
